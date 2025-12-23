@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0ea5e9">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COOPEC KWILU – Gestion des Membres</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f172a;--card:#111827;--accent:#0ea5e9;--muted:#94a3b8;--success:#22c55e;--danger:#ef4444;--radius:14px}
+*{box-sizing:border-box;font-family:'Inter',sans-serif}
+body{margin:0;background:linear-gradient(120deg,#020617,#020617);color:#e5e7eb}
+.app{max-width:1100px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+h1{font-size:22px}
+.card{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+button{background:var(--accent);border:none;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;cursor:pointer}
+button.secondary{background:#1f2937}
+button.danger{background:var(--danger)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.menu button{height:70px;font-size:15px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #1f2937;background:#020617;color:#e5e7eb;margin-top:6px}
+label{font-size:13px;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hidden{display:none}
+.loader{display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:bounce 1.4s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+.result{white-space:pre-line;background:#020617;padding:16px;border-radius:10px;border:1px solid #1f2937}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>COOPEC KWILU – Gestion des Membres</h1>
+  <button id="installBtn" class="secondary hidden">📲 Installer</button>
+</header>
+<!-- MENU PRINCIPAL -->
+
+<div id="menu" class="card menu">
+<button onclick="show('p2')">Enregistrer un nouveau membre</button>
+<button onclick="show('p3menu')">Rechercher l’ID</button>
+<button onclick="show('p4')">Afficher identifiants d’un membre</button>
+<button onclick="show('p5')">Données épargne & crédit</button>
+<button onclick="show('p6')">Modifier identifiants</button>
+<button onclick="show('p7')">Commande liste des membres</button>
+</div>
+
+<!-- PAGE 2 -->
+
+<div id="p2" class="card hidden">
+<h3>Enregistrer un nouveau membre</h3>
+<div class="row">
+<div><label>Date d’adhésion</label><input type="date" id="q1"></div>
+<div><label>N° ID</label><input id="q2" placeholder="A123456"></div>
+</div>
+<label>Nom du membre</label><input id="q3">
+<div class="row">
+<div><label>Qualité</label><select id="q4"><option></option><option>Membre effectif</option><option>Membre auxiliaire</option></select></div>
+<div><label>Sexe</label><select id="q5"><option></option><option>Homme</option><option>Femme</option></select></div>
+</div>
+<label>Lieu de naissance</label><input id="q5b">
+<label>Date de naissance</label><input type="date" id="q6">
+<label>Adresse</label><input id="q7">
+<label>Téléphone</label><input id="q8" placeholder="9 chiffres">
+<label>Email</label><input type="email" id="q9">
+<label>Activité entrepreneuriale</label><input id="q10">
+<br><button class="secondary" onclick="back()">Retour</button>
+<button onclick="reviewNew()">Revoir</button>
+<div id="rev2" class="hidden">
+<div class="result" id="rev2c"></div>
+<input id="secret1" placeholder="Mot secret 1">
+<button onclick="sendNew()">Envoyer</button>
+</div>
+<div id="load2" class="loader hidden"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+<div id="res2" class="result hidden"></div>
+</div>
+
+<!-- PAGE 3 MENU -->
+<div id="p3menu" class="card hidden">
+  <h3>Rechercher l’ID</h3>
+  <button onclick="show('p3name')">Rechercher ID par le nom</button>
+  <button onclick="show('p3')">Rechercher ID par téléphone</button>
+  <br><br>
+  <button class="secondary" onclick="back()">Retour</button>
+</div>
+
+<!-- PAGE 3B NAME -->
+<div id="p3name" class="card hidden">
+  <h3>Rechercher ID par le nom</h3>
+
+  <label>Q11b. Nom complet du membre</label>
+  <input id="q11b" placeholder="Nom complet" required>
+
+  <br>
+  <button class="secondary" onclick="show('p3menu')">Retour</button>
+  <button onclick="sendSearchByName()">Envoyer</button>
+
+  <div id="load3b" class="loader hidden">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+
+  <div id="res3b" class="result hidden"></div>
+</div>
+
+<!-- PAGE 3 -->
+
+<div id="p3" class="card hidden">
+<h3>Rechercher ID par téléphone</h3>
+<label>N° Téléphone</label><input id="q11">
+<br><button class="secondary" onclick="back()">Retour</button>
+<button onclick="
+if(!isPhone9(val('q11'))){
+  res3.textContent='❌ Le numéro de téléphone est obligatoire et doit contenir 9 chiffres';
+}else{
+  sendSimple('SEARCH_PHONE',{q11:val('q11')},'res3');
+}
+">Envoyer</button>
+<div id="load3" class="loader hidden"></div>
+<div id="res3" class="result"></div>
+</div>
+
+<!-- PAGE 4 -->
+
+<div id="p4" class="card hidden">
+<h3>Afficher identifiants</h3>
+<label>N° ID</label><input id="q12">
+<input id="secret1b" placeholder="Mot secret 1">
+<br><button class="secondary" onclick="back()">Retour</button>
+<button onclick="
+if(!isIdFormat(val('q12'))){
+  res4.textContent='❌ Le numéro ID est obligatoire (1 lettre + 6 chiffres)';
+}else{
+  sendSimple('SHOW_ID',{q12:val('q12'),secret:val('secret1b')},'res4');
+}
+">Envoyer</button>
+<div id="res4" class="result"></div>
+</div>
+
+<!-- PAGE 5 -->
+
+<div id="p5" class="card hidden">
+<h3>Données épargne et crédit</h3>
+<label>N° ID</label><input id="q13">
+<input id="secret1c" placeholder="Mot secret 1">
+<br><button class="secondary" onclick="back()">Retour</button>
+<button onclick="
+if(!isIdFormat(val('q13'))){
+  res5.textContent='❌ Le numéro ID est obligatoire (1 lettre + 6 chiffres)';
+}else{
+  sendSimple('DATA',{q13:val('q13'),secret:val('secret1c')},'res5');
+}
+">Envoyer</button>
+<div id="res5" class="result"></div>
+</div>
+
+<!-- PAGE 6 -->
+
+<div id="p6" class="card hidden">
+<h3>Modifier identifiants</h3>
+<label>N° ID</label><input id="q14">
+<button onclick="loadEdit()">Charger</button>
+<div id="editFields"></div>
+<input id="secret2" placeholder="Mot secret 2">
+<br><button class="secondary" onclick="back()">Retour</button>
+<button onclick="sendEdit()">Envoyer</button>
+<div id="res6" class="result"></div>
+</div>
+
+<!-- PAGE 7 -->
+
+<div id="p7" class="card hidden">
+<h3>Commande liste des membres</h3>
+<label>Email</label><input id="q16">
+<input id="secret1d" placeholder="Mot secret 1">
+<br><button class="secondary" onclick="back()">Retour</button>
+<button onclick="
+if(!isEmail(val('q16'))){
+  res7.textContent='❌ L’adresse email est obligatoire et doit être valide';
+}else{
+  sendSimple('LIST',{q16:val('q16'),secret:val('secret1d')},'res7');
+}
+">Envoyer</button>
+<div id="res7" class="result"></div>
+</div>
+
+</div>
+<script>
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbw5sFT1Tmf-w0Fea2RoJPzfAq-RqaWNlmlmhSmfGiTYvssg7fuDNrucn2O6td3m53Giag/exec';
+function show(id){document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
+function back(){show('menu')}
+const val=id=>document.getElementById(id).value.trim();
+async function post(data){
+  const body = new URLSearchParams(data);
+
+  try {
+    const r = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body
+    });
+
+    if (!r.ok) {
+      const t = await r.text();
+      throw new Error(t || 'Erreur serveur');
+    }
+
+    return await r.text();
+  } catch (err) {
+    throw err;
+  }
+}
+function reviewNew(){rev2c.textContent=JSON.stringify({Q1:val('q1'),Q2:val('q2'),Q3:val('q3'),Q4:val('q4'),Q5:val('q5'),Q6:val('q6'),Q7:val('q7'),Q8:val('q8'),Q9:val('q9'),Q10:val('q10')},null,2);rev2.classList.remove('hidden')}
+async function sendNew(){
+    // Zone d’affichage
+    res2.classList.add('hidden');
+
+    // q1 : date obligatoire, pas future
+    if (!isRequired(val('q1')) || !isPastOrToday(val('q1')))
+    fail("La date d’adhésion est obligatoire et ne peut être future.", res2);
+
+    // q2 : 1 lettre + 6 chiffres, obligatoire
+    if (!isIdFormat(val('q2')))
+    fail("Le numéro ID doit contenir 1 lettre suivie de 6 chiffres.", res2);
+
+    // q3, q4, q5, q5b obligatoires
+    ['q3','q4','q5','q5b'].forEach(id=>{
+    if (!isRequired(val(id)))
+        fail("Tous les champs Nom, Qualité, Sexe et Lieu de naissance sont obligatoires.", res2);
+    });
+
+    // q6 obligatoire
+    if (!isRequired(val('q6')))
+    fail("La date de naissance est obligatoire.", res2);
+
+    // q7 obligatoire
+    if (!isRequired(val('q7')))
+    fail("L’adresse est obligatoire.", res2);
+
+    // q8 facultatif mais 9 chiffres si rempli
+    if (val('q8') && !isPhone9(val('q8')))
+    fail("Le numéro de téléphone doit contenir exactement 9 chiffres.", res2);
+
+    // q9 facultatif mais email valide si rempli
+    if (val('q9') && !isEmail(val('q9')))
+    fail("L’adresse email n’est pas valide.", res2);
+
+    // q10 obligatoire
+    if (!isRequired(val('q10')))
+    fail("L’activité entrepreneuriale est obligatoire.", res2);
+
+  // 🔐 RÈGLE MÉTIER : âge minimum
+  if (val('q4') === 'Membre effectif') {
+    const age = calculateAge(val('q6'), val('q1'));
+
+    if (age < 18) {
+      res2.textContent =
+        '❌ Un membre effectif doit être âgé d’au moins 18 ans à la date d’adhésion.';
+      res2.classList.remove('hidden');
+      return; // ⛔ on bloque tout
+    }
+  }
+
+  load2.classList.remove('hidden');
+  res2.textContent = 'Traitement en cours...';
+  res2.classList.remove('hidden');
+
+  try {
+    const res = await post({
+      action:'NEW',
+      q1:val('q1'),
+      q2:val('q2'),
+      q3:val('q3'),
+      q4:val('q4'),
+      q5:val('q5'),
+      q5b:val('q5b'),
+      q6:val('q6'),
+      q7:val('q7'),
+      q8:val('q8'),
+      q9:val('q9'),
+      q10:val('q10'),
+      secret:val('secret1')
+    });
+
+    res2.textContent = res;
+
+  } catch (e) {
+    res2.textContent = '❌ ' + e.message;
+  } finally {
+    load2.classList.add('hidden');
+  }
+}
+
+async function sendSearchByName() {
+
+  const zone = document.getElementById('res3b');
+  const loader = document.getElementById('load3b');
+
+  if (!val('q11b')) {
+    zone.textContent = '❌ Le nom du membre est obligatoire.';
+    zone.classList.remove('hidden');
+    return;
+  }
+
+  zone.textContent = 'Traitement en cours...';
+  zone.classList.remove('hidden');
+  loader.classList.remove('hidden');
+
+  try {
+    const r = await post({
+      action: 'SEARCH_NAME',
+      q11b: val('q11b')
+    });
+
+    zone.textContent = r;
+
+  } catch (e) {
+    zone.textContent = '❌ ' + e.message;
+  } finally {
+    loader.classList.add('hidden');
+  }
+}
+
+async function sendSimple(action, data, el){
+  const zone = document.getElementById(el);
+  zone.textContent = 'Traitement en cours...';
+
+  try {
+    const r = await post({ action, ...data });
+    zone.textContent = r;
+  } catch (e) {
+    zone.textContent = '❌ ' + e.message;
+  }
+}
+async function loadEdit(){
+  editFields.innerHTML = 'Chargement...';
+
+  try {
+    const r = await post({ action:'LOAD_EDIT', q14:val('q14') });
+    editFields.innerHTML = r;
+  } catch (e) {
+    editFields.innerHTML = '❌ ' + e.message;
+  }
+}
+async function sendEdit(){
+  if (!isIdFormat(val('q14'))) {
+    res6.textContent = '❌ Le numéro ID est obligatoire (1 lettre + 6 chiffres)';
+    return;
+    }
+  // Affichage du message de traitement et du loader
+  res6.textContent = 'Traitement en cours...';
+  res6.classList.remove('hidden');
+
+  // Si vous avez un loader animé (comme load2), vous pouvez le réutiliser ou créer un nouveau
+  const load = document.createElement('div');
+  load.className = 'loader';
+  load.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  res6.parentNode.insertBefore(load, res6);
+  
+  try {
+    const inputs = [...editFields.querySelectorAll('input')]
+      .reduce((o,i)=>(o[i.name]=i.value,o),{});
+
+    const r = await post({
+      action:'SAVE_EDIT',
+      q14:val('q14'),
+      secret:val('secret2'),
+      ...inputs
+    });
+
+    res6.textContent = r;
+  } catch (e) {
+    res6.textContent = '❌ ' + e.message;
+  } finally {
+    // Masquer le loader après traitement
+    if (load) load.remove();
+  }
+}
+function calculateAge(dateNaissance, dateReference){
+  const dn = new Date(dateNaissance);
+  const dr = new Date(dateReference);
+
+  let age = dr.getFullYear() - dn.getFullYear();
+  const m = dr.getMonth() - dn.getMonth();
+
+  if (m < 0 || (m === 0 && dr.getDate() < dn.getDate())) {
+    age--;
+  }
+  return age;
+}
+// === OUTILS DE VALIDATION ===
+function isRequired(v){
+  return v !== '';
+}
+
+function isPastOrToday(dateStr){
+  if (!dateStr) return false;
+
+  // date saisie (YYYY-MM-DD)
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const inputDate = new Date(y, m - 1, d); // LOCAL, pas UTC
+  inputDate.setHours(0,0,0,0);
+
+  // aujourd’hui local
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  return inputDate <= today;
+}
+
+function isIdFormat(v){
+  return /^[A-Za-z][0-9]{6}$/.test(v);
+}
+
+function isPhone9(v){
+  return /^[0-9]{9}$/.test(v);
+}
+
+function isEmail(v){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+}
+
+function fail(msg, zone){
+  zone.textContent = '❌ ' + msg;
+  zone.classList.remove('hidden');
+  throw new Error(msg);
+}
+// ======================
+// PWA INSTALLATION
+// ======================
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
+
+// Détection install possible
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.classList.remove('hidden');
+});
+
+// Clic sur Installer
+installBtn.addEventListener('click', async () => {
+  installBtn.classList.add('hidden');
+  if (!deferredPrompt) return;
+
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+});
+
+// Masquer si déjà installée
+window.addEventListener('appinstalled', () => {
+  installBtn.classList.add('hidden');
+});
+
+// ======================
+// SERVICE WORKER
+// ======================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js');
+  });
+}
+</script>
+</body>
+</html>
